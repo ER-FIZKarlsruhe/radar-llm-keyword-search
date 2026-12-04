@@ -23,14 +23,18 @@
         }, ...
 
 # Configuration
-Create new Ollama-Model:
+Adapt System-Prompt:
+docs/system-prompt.txt
+
+Download System-Prompt-File and in the Directory where Promptfile is located, do:
+
 jq -n --rawfile prompt system-prompt.txt '{
 model: "keyword-extractor",
 from: "qwen3:8b",
 system: $prompt,
 parameters: {
 temperature: 0,
-num_ctx: 6000
+num_ctx: 16384
 },
 stream: false
 }' | curl -X POST \
