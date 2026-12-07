@@ -9,8 +9,15 @@
   - POST /extract
     - Request:
       - text, terminology(tib, gnd, both), model (see /src/main/resources/application.properties - radar.ollama.models)
+        - Text-length max 10000 characters
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor"}'
+        ```
     - Response:
-      - {
+      - ```bash
+        {
         "Turmbau zu Babel": {
         "iri": "https://d-nb.info/gnd/4143847-4",
         "label": "Turmbau zu Babel",
@@ -21,26 +28,72 @@
         "scheme_uri": "https://d-nb.info/gnd/",
         "classification_code": "4143847-4"
         }, ...
+        ```
+
+## Execution
+- Get Keywords from Ollama
+- Normalize by java.text.Normalizer Unicode-Signs, remove Separators + special Signs
+  - This is just done to identify and remove duplicates
+- Search each (unnormalized) Keyword by TerminologyService (GndService and/or TibService) and unify Result to NormdataCandidate
+- Remove Duplicates delivered by both Services.
+  - Prefer GND for German, TIB otherwise
+
+### OllamaService
+- ```bash
+  curl -X POST https://llm.radar-service.eu/ollama/api/chat \
+    -H "Content-Type: application/json" \
+    -d '{
+      "model": "keyword-extractor",
+      "stream": false,
+      "think": false,
+      "format": {
+        "type": "object",
+        "properties": {
+          "language": { "type": "string" },
+          "keywords": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["language", "keywords"]
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Turmbau zu Babel"
+        }
+      ]
+    }'
+  ```
+
+### TibService
+- ```
+  https://api.terminology.tib.eu/api/search?q=Turmbau&rows=10&fieldList=iri,label,synonym,ontology_name,short_form,type
+  ```
+
+### GndService
+- ```
+  https://lobid.org/gnd/search?q=Babel%5C-Mythologie&format=json&size=10&filter=NOT%20type%3AWork
+  ```
 
 # Configuration
 Adapt System-Prompt:
 docs/system-prompt.txt
 
-Download System-Prompt-File and in the Directory where Promptfile is located, do:
+Download System-Prompt-File and in the Directory where Promptfile is located, then do:
 
+```bash
 jq -n --rawfile prompt system-prompt.txt '{
-model: "keyword-extractor",
-from: "qwen3:8b",
-system: $prompt,
-parameters: {
-temperature: 0,
-num_ctx: 16384
-},
-stream: false
+  model: "keyword-extractor",
+  from: "qwen3:8b",
+  system: $prompt,
+  parameters: {
+    temperature: 0,
+    num_ctx: 16384
+  },
+  stream: false
 }' | curl -X POST \
 https://llm.radar-service.eu/ollama/api/create \
 -H 'Content-Type: application/json' \
 -d @-
+```
 
 # Problems
 I complained about not finding Institutions. (Also applies to Authors)
