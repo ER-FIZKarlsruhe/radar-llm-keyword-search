@@ -24,7 +24,6 @@ FORM:
 - Abkürzungen ausschreiben, keine Formeln, keine Klammern.
 - Sehr ähnliche Schlagwörter nur einmal nennen.
 
-
 AUSWAHL:
 - Höchstens 10 Schlagwörter, die wichtigsten zuerst.
 - Die Stelle im Text sagt nichts über die Wichtigkeit. Ordne nach
