@@ -1,8 +1,13 @@
-`# Prerequisites
+# Prerequisites
     - Running Ollama
     - System-Prompt-File (see /docs)
     - Configure Model:
         -  ollama create keyword-extractor -f Keyword-Extractor-Model<x>.md
+# Former Studies
+- https://arxiv.org/pdf/2504.12915 + Projekt: https://github.com/ISE-FIZKarlsruhe/concept_extraction
+- https://i-adopt.github.io/
+- https://docs.google.com/document/d/1Dgq-XuQ8M5JgeE4orqV4wp4aP_XzCSxz/edit
+
 # Structure
 ## Controllers
 - KeywordController
