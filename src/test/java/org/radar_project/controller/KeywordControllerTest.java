@@ -14,11 +14,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -108,6 +110,45 @@ class KeywordControllerTest {
                         .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"maxKeywords\": 1}"))
                 .andExpect(status().isOk());
         verify(keywordExtractionService).extract(new ExtractRequest("Ein Text", Terminology.NONE, "keyword-extractor"));
+    }
+
+    @Test
+    void extractAcceptsOntologyAsListSingleStringOrCommaSeparatedString() throws Exception {
+        when(keywordExtractionService.extract(any())).thenReturn(Map.of());
+        ExtractRequest expected = new ExtractRequest("Ein Text", Terminology.TIB, "keyword-extractor",
+                List.of("fair", "edam", "envo", "efo"));
+
+        for (String ontology : List.of("[\"fair\", \"edam\", \"envo\", \"efo\"]", "\"fair,edam, envo,EFO\"")) {
+            mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology\": " + ontology + "}"))
+                    .andExpect(status().isOk());
+        }
+        verify(keywordExtractionService, times(2)).extract(expected);
+
+        mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology\": \"envo\"}"))
+                .andExpect(status().isOk());
+        verify(keywordExtractionService).extract(
+                new ExtractRequest("Ein Text", Terminology.TIB, "keyword-extractor", List.of("envo")));
+    }
+
+    @Test
+    void extractRejectsInvalidOntologyId() throws Exception {
+        mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology\": [\"envo{x}\"]}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(keywordExtractionService);
+    }
+
+    @Test
+    void extractMapsOntologyWithGndToBadRequest() throws Exception {
+        when(keywordExtractionService.extract(any()))
+                .thenThrow(new IllegalArgumentException("Parameter 'ontology' is only supported with terminology 'tib', not 'gnd'"));
+
+        mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"terminology\": \"gnd\", \"ontology\": [\"envo\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("only supported with terminology 'tib'")));
     }
 
     @Test

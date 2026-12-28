@@ -13,7 +13,7 @@
 
    <groupId>org.radar_project</groupId>
    <artifactId>radar-llm-keyword-search</artifactId>
-   <version>develop-SNAPSHOT</version>
+   <version>develop-add-ontology-SNAPSHOT</version>
 
    <properties>
       <java.version>21</java.version>

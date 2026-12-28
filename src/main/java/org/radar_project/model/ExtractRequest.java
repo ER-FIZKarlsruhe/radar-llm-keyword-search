@@ -1,19 +1,47 @@
 package org.radar_project.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Request of {@code POST /api/keywords/extract}.
  *
  * @param text        the text to extract keywords from
- * @param terminology where the keywords are looked up; {@link Terminology#NONE} (keywords only) if missing
+ * @param terminology where the keywords are looked up; if missing {@link Terminology#TIB} when ontologies are
+ *                    given, otherwise {@link Terminology#NONE} (keywords only)
  * @param model       Ollama model to extract the keywords with; required, must be one of {@code radar.ollama.models}
+ * @param ontology    optional TIB ontology ids (e.g. {@code fair}, {@code edam}, {@code envo}, {@code efo}) to restrict
+ *                    the TIB lookup to. Accepts a list, a single string or a comma separated string; ids are trimmed
+ *                    and lower-cased, blank entries dropped. Only allowed with terminology {@code tib} (only
+ *                    keywords with a match in one of them are returned) or {@code both} (GND is searched
+ *                    unrestricted, keywords without a match keep a null value).
  */
 public record ExtractRequest(@NotBlank @Size(max = 100_000) String text, Terminology terminology,
-                             @NotBlank @Size(max = 200) String model) {
+                             @NotBlank @Size(max = 200) String model,
+                             @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+                             @Size(max = 50)
+                             List<@Size(max = 100) @Pattern(regexp = "[a-z0-9._-]+") String> ontology) {
 
     public ExtractRequest {
-        terminology = terminology == null ? Terminology.NONE : terminology;
+        ontology = ontology == null ? List.of() : ontology.stream()
+                .filter(value -> value != null)
+                .flatMap(value -> Arrays.stream(value.split(",")))
+                .map(value -> value.strip().toLowerCase(Locale.ROOT))
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
+        if (terminology == null) {
+            terminology = ontology.isEmpty() ? Terminology.NONE : Terminology.TIB;
+        }
+    }
+
+    public ExtractRequest(String text, Terminology terminology, String model) {
+        this(text, terminology, model, null);
     }
 }

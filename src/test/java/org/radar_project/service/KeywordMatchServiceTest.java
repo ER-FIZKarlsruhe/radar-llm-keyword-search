@@ -68,6 +68,18 @@ class KeywordMatchServiceTest {
     }
 
     @Test
+    void passesOntologiesToTibSearch() {
+        List<String> ontologies = List.of("envo", "efo");
+        when(tibService.search("soil", ontologies)).thenReturn(List.of(tib("soil", List.of())));
+
+        Map<String, NormdataMatch> matches = service.bestMatches(List.of("soil"), Set.of(NormdataSource.TIB),
+                NormdataSource.TIB, ontologies);
+
+        assertThat(matches.get("soil").label()).isEqualTo("soil");
+        verify(tibService, never()).search(anyString());
+    }
+
+    @Test
     void keepsMatchOfOtherSourceWhenOneSourceFails() {
         when(gndService.search("Zeolith")).thenReturn(List.of(gnd("Zeolith")));
         when(tibService.search("Zeolith")).thenThrow(new ResourceAccessException("timeout"));

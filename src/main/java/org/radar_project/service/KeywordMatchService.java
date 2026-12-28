@@ -55,13 +55,24 @@ public class KeywordMatchService {
      */
     public Map<String, @Nullable NormdataMatch> bestMatches(List<String> keywords, Set<NormdataSource> sources,
                                                             NormdataSource preferredOnTie) {
+        return bestMatches(keywords, sources, preferredOnTie, List.of());
+    }
+
+    /**
+     * Like {@link #bestMatches(List, Set, NormdataSource)}, but restricts the TIB search to the given ontologies.
+     *
+     * @param tibOntologies TIB ontology ids to search; if empty, {@code radar.tib.ontologies} applies
+     */
+    public Map<String, @Nullable NormdataMatch> bestMatches(List<String> keywords, Set<NormdataSource> sources,
+                                                            NormdataSource preferredOnTie,
+                                                            List<String> tibOntologies) {
         List<String> distinctKeywords = distinctByNormalizedForm(keywords);
         List<List<Future<List<NormdataMatch>>>> futures = new ArrayList<>();
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (String keyword : distinctKeywords) {
                 List<Future<List<NormdataMatch>>> keywordFutures = new ArrayList<>();
                 for (NormdataSource source : sources) {
-                    keywordFutures.add(executor.submit(() -> search(keyword, source)));
+                    keywordFutures.add(executor.submit(() -> search(keyword, source, tibOntologies)));
                 }
                 futures.add(keywordFutures);
             }
@@ -89,7 +100,7 @@ public class KeywordMatchService {
         return List.copyOf(firstByNormalizedForm.values());
     }
 
-    private List<NormdataMatch> search(String term, NormdataSource source) {
+    private List<NormdataMatch> search(String term, NormdataSource source, List<String> tibOntologies) {
         try {
             searchSlots.acquire();
         } catch (InterruptedException e) {
@@ -99,7 +110,7 @@ public class KeywordMatchService {
         try {
             List<NormdataCandidate> candidates = switch (source) {
                 case GND -> gndService.search(term);
-                case TIB -> tibService.search(term);
+                case TIB -> tibOntologies.isEmpty() ? tibService.search(term) : tibService.search(term, tibOntologies);
             };
             return matchingService.match(term, candidates);
         } catch (RestClientException e) {

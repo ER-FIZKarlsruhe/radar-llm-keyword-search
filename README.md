@@ -15,10 +15,21 @@
     - Request:
       - text, terminology(tib, gnd, both), model (see /src/main/resources/application.properties - radar.ollama.models)
         - Text-length max 10000 characters
+        - ontology (optional): TIB ontology ids, e.g. ["fair","edam","envo","efo"] (also "envo" or "fair,edam")
+          - Only with terminology "tib" (default if terminology is missing) or "both", otherwise 400 Bad Request
+          - "tib": only keywords with a match in one of these ontologies are returned (no null values)
+          - "both": GND is searched unrestricted, TIB only in these ontologies; per keyword the higher-scoring
+            match is returned, or null if there is none
+          - Overrides radar.tib.ontologies for this request
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
           --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor"}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Soil samples ...","terminology":"tib","model":"keyword-extractor","ontology":["fair","edam","envo","efo"]}'
         ```
     - Response:
       - ```bash

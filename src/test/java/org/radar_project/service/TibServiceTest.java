@@ -59,6 +59,30 @@ class TibServiceTest {
         server.verify();
     }
 
+    @Test
+    void requestedOntologiesOverrideConfiguredOntologies() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://tib.test/api");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TibService tibService = new TibService(builder.build(), properties(List.of("chebi", "gnd")));
+        server.expect(queryParam("ontology", "fair,edam,envo,efo"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        assertThat(tibService.search("Zeolith", List.of("fair", "edam", "envo", "efo"))).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void emptyRequestedOntologiesFallBackToConfiguredOntologies() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://tib.test/api");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TibService tibService = new TibService(builder.build(), properties(List.of("chebi")));
+        server.expect(queryParam("ontology", "chebi"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        assertThat(tibService.search("Zeolith", List.of())).hasSize(1);
+        server.verify();
+    }
+
     private static TibProperties properties(List<String> ontologies) {
         return new TibProperties("https://tib.test/api", 5, ontologies, Duration.ofSeconds(1), Duration.ofSeconds(1));
     }

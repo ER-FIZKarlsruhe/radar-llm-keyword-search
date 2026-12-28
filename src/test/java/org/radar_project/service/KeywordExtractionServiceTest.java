@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -137,6 +138,80 @@ class KeywordExtractionServiceTest {
 
         assertThat(result.keySet()).containsExactly("Zeolith", "zeolith");
         verifyNoInteractions(keywordMatchService);
+    }
+
+    @Test
+    void ontologyFilterSearchesGivenOntologiesAndDropsKeywordsWithoutMatch() {
+        when(ollamaService.extract("Text", "keyword-extractor"))
+                .thenReturn(new ExtractionResult("en", List.of("soil", "weather", "sequence alignment")));
+        Map<String, NormdataMatch> matches = new LinkedHashMap<>();
+        matches.put("soil", new NormdataMatch(NormdataSource.TIB, "ENVO_00001998",
+                "http://purl.obolibrary.org/obo/ENVO_00001998", "soil", "soil", "envo", List.of("class"),
+                MatchType.EXACT, 1.0));
+        matches.put("weather", null);
+        matches.put("sequence alignment", new NormdataMatch(NormdataSource.TIB, "operation_0292",
+                "http://edamontology.org/operation_0292", "Sequence alignment", "Sequence alignment", "edam",
+                List.of("class"), MatchType.NORMALIZED, 0.8));
+        List<String> ontologies = List.of("envo", "edam");
+        when(keywordMatchService.bestMatches(List.of("soil", "weather", "sequence alignment"),
+                Set.of(NormdataSource.TIB), NormdataSource.TIB, ontologies)).thenReturn(matches);
+
+        Map<String, KeywordIri> result = service.extract(
+                new ExtractRequest("Text", Terminology.TIB, "keyword-extractor", ontologies));
+
+        assertThat(result.keySet()).containsExactly("soil", "sequence alignment");
+        assertThat(result.values()).doesNotContainNull();
+        assertThat(result.get("sequence alignment").ontologyName()).isEqualTo("edam");
+    }
+
+    @Test
+    void ontologyFilterWithBothRestrictsOnlyTibAndKeepsKeywordsWithoutMatch() {
+        when(ollamaService.extract("Text", "keyword-extractor"))
+                .thenReturn(new ExtractionResult("de", List.of("Zeolith", "Wetter", "soil")));
+        Map<String, NormdataMatch> matches = new LinkedHashMap<>();
+        matches.put("Zeolith", new NormdataMatch(NormdataSource.GND, "4190779-6",
+                "https://d-nb.info/gnd/4190779-6", "Zeolith", "Zeolith", null, List.of(), MatchType.EXACT, 1.0));
+        matches.put("Wetter", null);
+        matches.put("soil", new NormdataMatch(NormdataSource.TIB, "ENVO_00001998",
+                "http://purl.obolibrary.org/obo/ENVO_00001998", "soil", "soil", "envo", List.of("class"),
+                MatchType.EXACT, 1.0));
+        List<String> ontologies = List.of("envo");
+        when(keywordMatchService.bestMatches(List.of("Zeolith", "Wetter", "soil"),
+                EnumSet.allOf(NormdataSource.class), NormdataSource.GND, ontologies)).thenReturn(matches);
+
+        Map<String, KeywordIri> result = service.extract(
+                new ExtractRequest("Text", Terminology.BOTH, "keyword-extractor", ontologies));
+
+        assertThat(result.keySet()).containsExactly("Zeolith", "Wetter", "soil");
+        assertThat(result.get("Zeolith").source()).isEqualTo(NormdataSource.GND);
+        assertThat(result.get("Wetter")).isNull();
+        assertThat(result.get("soil").ontologyName()).isEqualTo("envo");
+    }
+
+    @Test
+    void ontologyFilterRejectsTerminologiesWithoutTib() {
+        for (Terminology terminology : List.of(Terminology.GND, Terminology.NONE)) {
+            ExtractRequest request = new ExtractRequest("Text", terminology, "keyword-extractor", List.of("envo"));
+
+            assertThatThrownBy(() -> service.extract(request))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("tib")
+                    .hasMessageContaining(terminology.value());
+        }
+        verifyNoInteractions(ollamaService, keywordMatchService);
+    }
+
+    @Test
+    void ontologyDefaultsTerminologyToTib() {
+        assertThat(new ExtractRequest("Text", null, "keyword-extractor", List.of("envo")).terminology())
+                .isEqualTo(Terminology.TIB);
+    }
+
+    @Test
+    void ontologyIsNormalized() {
+        assertThat(new ExtractRequest("Text", null, "m", List.of(" FAIR, edam ", "", "envo", "fair")).ontology())
+                .containsExactly("fair", "edam", "envo");
+        assertThat(new ExtractRequest("Text", null, "m", List.of(" ", ",")).terminology()).isEqualTo(Terminology.NONE);
     }
 
     @Test

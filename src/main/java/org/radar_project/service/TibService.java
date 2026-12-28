@@ -29,17 +29,28 @@ public class TibService {
     }
 
     /**
+     * Searches the ontologies configured in {@code radar.tib.ontologies} (all if empty).
+     *
      * @throws RestClientException if the search fails
      */
     public List<NormdataCandidate> search(String term) {
+        return search(term, List.of());
+    }
+
+    /**
+     * @param ontologies ontology ids to restrict the search to; if empty, {@code radar.tib.ontologies} applies
+     * @throws RestClientException if the search fails
+     */
+    public List<NormdataCandidate> search(String term, List<String> ontologies) {
+        List<String> effectiveOntologies = ontologies.isEmpty() ? properties.ontologies() : ontologies;
         SearchResponse response = restClient.get()
                 .uri(builder -> {
                     builder.path("/search")
                             .queryParam("q", "{q}")
                             .queryParam("rows", properties.maxResults())
                             .queryParam("fieldList", FIELD_LIST);
-                    if (!properties.ontologies().isEmpty()) {
-                        builder.queryParam("ontology", String.join(",", properties.ontologies()));
+                    if (!effectiveOntologies.isEmpty()) {
+                        builder.queryParam("ontology", String.join(",", effectiveOntologies));
                     }
                     return builder.build(term);
                 })
