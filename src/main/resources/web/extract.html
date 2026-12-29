@@ -41,6 +41,12 @@
         <small>Mit TIB: es werden nur Keywords mit Treffer in diesen Ontologien zurückgegeben.
             Mit GND und TIB: die GND wird uneingeschränkt durchsucht, TIB nur in diesen Ontologien.</small>
     </fieldset>
+    <fieldset>
+        <label for="ontologyCollection">TIB-Ontologie-Sammlungen (optional, kommagetrennt, z.&nbsp;B. NFDI4CHEM)</label>
+        <input type="text" id="ontologyCollection" name="ontologyCollection" maxlength="1000" style="width: 100%; box-sizing: border-box; font: inherit; padding: .25rem .5rem;">
+        <small>Wie TIB-Ontologien, aber eingeschränkt auf die Ontologien dieser Sammlungen (Groß-/Kleinschreibung beachten).
+            Es kann nur eines der beiden Felder ausgefüllt werden.</small>
+    </fieldset>
     <button type="submit" id="submit">Keywords extrahieren</button>
 </form>
 <div id="status" role="status" aria-live="polite"></div>
@@ -69,12 +75,18 @@
     const ontologyInput = document.getElementById("ontology");
 
     // The ontology filter needs a TIB lookup, so selecting ontologies selects TIB unless "both" is chosen.
-    ontologyInput.addEventListener("input", () => {
+    // Only one of the two filters can be given, so filling one disables the other.
+    const collectionInput = document.getElementById("ontologyCollection");
+    function onFilterInput() {
         const terminology = form.querySelector("input[name=terminology]:checked").value;
-        if (ontologyInput.value.trim() && terminology !== "both") {
+        if ((ontologyInput.value.trim() || collectionInput.value.trim()) && terminology !== "both") {
             form.querySelector("input[name=terminology][value=tib]").checked = true;
         }
-    });
+        collectionInput.disabled = !!ontologyInput.value.trim();
+        ontologyInput.disabled = !ontologyInput.value.trim() && !!collectionInput.value.trim();
+    }
+    ontologyInput.addEventListener("input", onFilterInput);
+    collectionInput.addEventListener("input", onFilterInput);
 
     function showStatus(message, isError) {
         status.textContent = message;
@@ -142,6 +154,13 @@
         const terminology = form.querySelector("input[name=terminology]:checked").value;
         const model = document.getElementById("model").value;
         const ontology = ontologyInput.value.split(",").map(value => value.trim()).filter(value => value);
+        const collection = collectionInput.value.split(",").map(value => value.trim()).filter(value => value);
+        const request = {text: text, terminology: terminology, model: model};
+        if (ontology.length) {
+            request.ontology = ontology;
+        } else if (collection.length) {
+            request.ontology_collection = collection;
+        }
         submit.disabled = true;
         result.hidden = true;
         showStatus(terminology === "none" ? "Extrahiere Keywords …" : "Extrahiere Keywords und gleiche Normdaten ab …", false);
@@ -150,9 +169,7 @@
             const response = await fetch("extract", {
                 method: "POST",
                 headers: {"Content-Type": "application/json", "Accept": "application/json"},
-                body: JSON.stringify(ontology.length
-                    ? {text: text, terminology: terminology, model: model, ontology: ontology}
-                    : {text: text, terminology: terminology, model: model})
+                body: JSON.stringify(request)
             });
             const body = await response.json().catch(() => null);
             if (!response.ok) {

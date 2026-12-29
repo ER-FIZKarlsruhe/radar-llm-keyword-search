@@ -133,6 +133,27 @@ class KeywordControllerTest {
     }
 
     @Test
+    void extractAcceptsOntologyCollection() throws Exception {
+        when(keywordExtractionService.extract(any())).thenReturn(Map.of());
+
+        for (String collection : List.of("\"NFDI4CHEM\"", "[\"NFDI4CHEM\"]")) {
+            mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology_collection\": " + collection + "}"))
+                    .andExpect(status().isOk());
+        }
+        verify(keywordExtractionService, times(2)).extract(
+                new ExtractRequest("Ein Text", Terminology.TIB, "keyword-extractor", null, List.of("NFDI4CHEM")));
+    }
+
+    @Test
+    void extractRejectsInvalidOntologyCollection() throws Exception {
+        mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology_collection\": \"NFDI4CHEM&x=1\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(keywordExtractionService);
+    }
+
+    @Test
     void extractRejectsInvalidOntologyId() throws Exception {
         mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"ontology\": [\"envo{x}\"]}"))

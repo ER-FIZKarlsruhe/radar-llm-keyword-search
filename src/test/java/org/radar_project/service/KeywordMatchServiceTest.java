@@ -5,6 +5,7 @@ import org.radar_project.config.MatchingProperties;
 import org.radar_project.model.NormdataCandidate;
 import org.radar_project.model.NormdataMatch;
 import org.radar_project.model.NormdataSource;
+import org.radar_project.model.TibFilter;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.EnumSet;
@@ -69,7 +70,7 @@ class KeywordMatchServiceTest {
 
     @Test
     void passesOntologiesToTibSearch() {
-        List<String> ontologies = List.of("envo", "efo");
+        TibFilter ontologies = TibFilter.ofOntologies(List.of("envo", "efo"));
         when(tibService.search("soil", ontologies)).thenReturn(List.of(tib("soil", List.of())));
 
         Map<String, NormdataMatch> matches = service.bestMatches(List.of("soil"), Set.of(NormdataSource.TIB),

@@ -21,6 +21,12 @@
           - "both": GND is searched unrestricted, TIB only in these ontologies; per keyword the higher-scoring
             match is returned, or null if there is none
           - Overrides radar.tib.ontologies for this request
+        - ontology_collection (optional): TIB ontology collections, e.g. "NFDI4CHEM" (also ["NFDI4CHEM","NFDI4CAT"]
+          or "NFDI4CHEM,NFDI4CAT"); case-sensitive, see
+          https://api.terminology.tib.eu/api/ontologies/schemavalues?schema=collection
+          - Restricts the TIB search to the ontologies of these collections; same terminology rules as "ontology"
+          - Only one of "ontology" and "ontology_collection" can be given, otherwise 400 Bad Request
+          - Replaces radar.tib.ontologies for this request
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
@@ -30,6 +36,11 @@
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
           --data '{"text":"Soil samples ...","terminology":"tib","model":"keyword-extractor","ontology":["fair","edam","envo","efo"]}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Zeolite catalysts ...","terminology":"tib","model":"keyword-extractor","ontology_collection":"NFDI4CHEM"}'
         ```
     - Response:
       - ```bash

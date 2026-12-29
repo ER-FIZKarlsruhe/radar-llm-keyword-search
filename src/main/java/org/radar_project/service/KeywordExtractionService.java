@@ -7,6 +7,7 @@ import org.radar_project.model.KeywordIri;
 import org.radar_project.model.NormdataMatch;
 import org.radar_project.model.NormdataSource;
 import org.radar_project.model.Terminology;
+import org.radar_project.model.TibFilter;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -39,18 +40,26 @@ public class KeywordExtractionService {
      * null if no match was found, a search failed, or the terminology is {@code none}. With a lookup,
      * keywords that differ only in their normalized form are returned once (the first variant);
      * without a lookup ({@code none}) all keywords are returned as extracted. If the request restricts the
-     * TIB lookup to ontologies, terminology {@code tib} returns only keywords with a match in one of them
-     * (no null values); terminology {@code both} searches the GND unrestricted and keeps null values.
+     * TIB lookup to ontologies or to ontology collections, terminology {@code tib} returns only keywords with
+     * a match in one of them (no null values); terminology {@code both} searches the GND unrestricted and
+     * keeps null values.
      *
-     * @throws IllegalArgumentException if the request selects a model that is not configured, or combines
-     *                                  ontologies with a terminology other than {@code tib} or {@code both}
+     * @throws IllegalArgumentException if the request selects a model that is not configured, gives both
+     *                                  ontologies and ontology collections, or combines one of them with a
+     *                                  terminology other than {@code tib} or {@code both}
      * @throws ExternalServiceException if the keyword extraction fails
      */
     public Map<String, @Nullable KeywordIri> extract(ExtractRequest request) {
-        boolean ontologyFilter = !request.ontology().isEmpty();
+        boolean collectionFilter = !request.ontologyCollection().isEmpty();
+        if (collectionFilter && !request.ontology().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Only one of the parameters 'ontology' and 'ontology_collection' can be given");
+        }
+        boolean ontologyFilter = collectionFilter || !request.ontology().isEmpty();
         if (ontologyFilter && !request.terminology().sources().contains(NormdataSource.TIB)) {
-            throw new IllegalArgumentException("Parameter 'ontology' is only supported with terminology 'tib' or"
-                    + " 'both', not '" + request.terminology().value() + "'");
+            throw new IllegalArgumentException("Parameter '" + (collectionFilter ? "ontology_collection" : "ontology")
+                    + "' is only supported with terminology 'tib' or 'both', not '"
+                    + request.terminology().value() + "'");
         }
         // Only a pure TIB lookup drops unmatched keywords; with 'both' they stay, as without ontologies.
         boolean dropUnmatched = ontologyFilter && request.terminology() == Terminology.TIB;
@@ -61,7 +70,8 @@ public class KeywordExtractionService {
             matches = Map.of();
         } else if (ontologyFilter) {
             matches = keywordMatchService.bestMatches(extraction.keywords(), sources,
-                    preferredOnTie(extraction.language()), request.ontology());
+                    preferredOnTie(extraction.language()),
+                    new TibFilter(request.ontology(), request.ontologyCollection()));
         } else {
             matches = keywordMatchService.bestMatches(extraction.keywords(), sources,
                     preferredOnTie(extraction.language()));

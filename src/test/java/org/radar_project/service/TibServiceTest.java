@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.radar_project.config.TibProperties;
 import org.radar_project.model.NormdataCandidate;
 import org.radar_project.model.NormdataSource;
+import org.radar_project.model.TibFilter;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -67,7 +68,7 @@ class TibServiceTest {
         server.expect(queryParam("ontology", "fair,edam,envo,efo"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
 
-        assertThat(tibService.search("Zeolith", List.of("fair", "edam", "envo", "efo"))).hasSize(1);
+        assertThat(tibService.search("Zeolith", TibFilter.ofOntologies(List.of("fair", "edam", "envo", "efo")))).hasSize(1);
         server.verify();
     }
 
@@ -79,7 +80,21 @@ class TibServiceTest {
         server.expect(queryParam("ontology", "chebi"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
 
-        assertThat(tibService.search("Zeolith", List.of())).hasSize(1);
+        assertThat(tibService.search("Zeolith", TibFilter.NONE)).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void requestedCollectionsReplaceConfiguredOntologies() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://tib.test/api");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TibService tibService = new TibService(builder.build(), properties(List.of("chebi")));
+        server.expect(queryParam("schema", "collection"))
+                .andExpect(queryParam("classification", "NFDI4CHEM", "FID%20move"))
+                .andExpect(request -> assertThat(request.getURI().getRawQuery()).doesNotContain("ontology="))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        assertThat(tibService.search("Zeolith", TibFilter.ofCollections(List.of("NFDI4CHEM", "FID move")))).hasSize(1);
         server.verify();
     }
 

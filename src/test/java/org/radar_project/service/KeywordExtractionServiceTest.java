@@ -8,6 +8,7 @@ import org.radar_project.model.MatchType;
 import org.radar_project.model.NormdataMatch;
 import org.radar_project.model.NormdataSource;
 import org.radar_project.model.Terminology;
+import org.radar_project.model.TibFilter;
 
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -154,7 +155,7 @@ class KeywordExtractionServiceTest {
                 List.of("class"), MatchType.NORMALIZED, 0.8));
         List<String> ontologies = List.of("envo", "edam");
         when(keywordMatchService.bestMatches(List.of("soil", "weather", "sequence alignment"),
-                Set.of(NormdataSource.TIB), NormdataSource.TIB, ontologies)).thenReturn(matches);
+                Set.of(NormdataSource.TIB), NormdataSource.TIB, TibFilter.ofOntologies(ontologies))).thenReturn(matches);
 
         Map<String, KeywordIri> result = service.extract(
                 new ExtractRequest("Text", Terminology.TIB, "keyword-extractor", ontologies));
@@ -177,7 +178,8 @@ class KeywordExtractionServiceTest {
                 MatchType.EXACT, 1.0));
         List<String> ontologies = List.of("envo");
         when(keywordMatchService.bestMatches(List.of("Zeolith", "Wetter", "soil"),
-                EnumSet.allOf(NormdataSource.class), NormdataSource.GND, ontologies)).thenReturn(matches);
+                EnumSet.allOf(NormdataSource.class), NormdataSource.GND, TibFilter.ofOntologies(ontologies)))
+                .thenReturn(matches);
 
         Map<String, KeywordIri> result = service.extract(
                 new ExtractRequest("Text", Terminology.BOTH, "keyword-extractor", ontologies));
@@ -199,6 +201,73 @@ class KeywordExtractionServiceTest {
                     .hasMessageContaining(terminology.value());
         }
         verifyNoInteractions(ollamaService, keywordMatchService);
+    }
+
+    @Test
+    void collectionFilterSearchesGivenCollectionsAndDropsKeywordsWithoutMatch() {
+        when(ollamaService.extract("Text", "keyword-extractor"))
+                .thenReturn(new ExtractionResult("en", List.of("zeolite", "weather")));
+        Map<String, NormdataMatch> matches = new LinkedHashMap<>();
+        matches.put("zeolite", new NormdataMatch(NormdataSource.TIB, "CHEBI_48729",
+                "http://purl.obolibrary.org/obo/CHEBI_48729", "zeolite", "zeolite", "chebi", List.of("class"),
+                MatchType.EXACT, 1.0));
+        matches.put("weather", null);
+        when(keywordMatchService.bestMatches(List.of("zeolite", "weather"), Set.of(NormdataSource.TIB),
+                NormdataSource.TIB, TibFilter.ofCollections(List.of("NFDI4CHEM")))).thenReturn(matches);
+
+        Map<String, KeywordIri> result = service.extract(
+                new ExtractRequest("Text", null, "keyword-extractor", null, List.of("NFDI4CHEM")));
+
+        assertThat(result.keySet()).containsExactly("zeolite");
+    }
+
+    @Test
+    void collectionFilterWithBothKeepsKeywordsWithoutMatch() {
+        when(ollamaService.extract("Text", "keyword-extractor"))
+                .thenReturn(new ExtractionResult("en", List.of("weather")));
+        Map<String, NormdataMatch> matches = new LinkedHashMap<>();
+        matches.put("weather", null);
+        when(keywordMatchService.bestMatches(List.of("weather"), EnumSet.allOf(NormdataSource.class),
+                NormdataSource.TIB, TibFilter.ofCollections(List.of("NFDI4CHEM")))).thenReturn(matches);
+
+        Map<String, KeywordIri> result = service.extract(
+                new ExtractRequest("Text", Terminology.BOTH, "keyword-extractor", null, List.of("NFDI4CHEM")));
+
+        assertThat(result).containsOnlyKeys("weather");
+        assertThat(result.get("weather")).isNull();
+    }
+
+    @Test
+    void rejectsOntologyTogetherWithOntologyCollection() {
+        ExtractRequest request = new ExtractRequest("Text", Terminology.TIB, "keyword-extractor",
+                List.of("envo"), List.of("NFDI4CHEM"));
+
+        assertThatThrownBy(() -> service.extract(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("'ontology'")
+                .hasMessageContaining("'ontology_collection'");
+        verifyNoInteractions(ollamaService, keywordMatchService);
+    }
+
+    @Test
+    void collectionFilterRejectsTerminologiesWithoutTib() {
+        ExtractRequest request = new ExtractRequest("Text", Terminology.GND, "keyword-extractor", null,
+                List.of("NFDI4CHEM"));
+
+        assertThatThrownBy(() -> service.extract(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("'ontology_collection'")
+                .hasMessageContaining("gnd");
+        verifyNoInteractions(ollamaService, keywordMatchService);
+    }
+
+    @Test
+    void ontologyCollectionIsTrimmedButKeepsItsCase() {
+        ExtractRequest request = new ExtractRequest("Text", null, "m", null,
+                List.of(" NFDI4CHEM, FID move ", "", "NFDI4CHEM"));
+
+        assertThat(request.ontologyCollection()).containsExactly("NFDI4CHEM", "FID move");
+        assertThat(request.terminology()).isEqualTo(Terminology.TIB);
     }
 
     @Test
