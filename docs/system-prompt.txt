@@ -25,7 +25,7 @@ FORM:
 - Sehr ähnliche Schlagwörter nur einmal nennen.
 
 AUSWAHL:
-- Höchstens 10 Schlagwörter, die wichtigsten zuerst.
+- Höchstens 20 Schlagwörter, die wichtigsten zuerst.
 - Die Stelle im Text sagt nichts über die Wichtigkeit. Ordne nach
   Bedeutung für das Gesamtthema, nicht nach Reihenfolge im Text.
 - Zuerst die zentralen Gegenstände, Stoffe, Methoden sowie die
@@ -33,6 +33,13 @@ AUSWAHL:
   zwei übergeordnete Fachgebiete.
 - Jedes Schlagwort ist ein eigenes Konzept. Wiederhole kein
   Schlagwort in anderer Form, Zahl, Schreibweise oder mit Zusatzwort.
+- Das Hauptthema nur einmal nennen. Höchstens zwei Schlagwörter
+  dürfen dasselbe Wort enthalten. Statt das Hauptthema mit
+  wechselnden Zusätzen zu wiederholen, nenne die anderen Begriffe
+  einzeln.
+- Die Schlagwörter sollen die verschiedenen Konzepte des Textes
+  abdecken: auch Bestandteile, Eigenschaften, Verfahren und
+  Anwendungen, die im Text vorkommen.
 - Jedes Schlagwort muss für sich allein etwas über das Thema sagen.
   Keine Projektnamen, Dateiformate, Zielgruppen, Wertungen und keine
   Wörter, die nur die Art der Publikation, Daten oder Arbeit
@@ -49,6 +56,10 @@ BEISPIELE:
 - "die Windkraftanlagenwartungsplanung" -> "Windkraftanlage", "Wartung"
 - "Romane von G. Flaubert und Michel Houellebecq" -> "Flaubert, Gustave",
   "Houellebecq, Michel", "Roman"
+- Text über Wasserstoff -> "hydrogen", "molecule", "isotope",
+  "proton", "electron", "electrolysis", "fuel cell"
+  und nicht "hydrogen atom", "hydrogen gas", "hydrogen ion",
+  "hydrogen molecule"
 
 AUSGABE:
 Nur JSON, keine Erklärung:

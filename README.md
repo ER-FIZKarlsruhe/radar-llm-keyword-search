@@ -28,9 +28,10 @@
           - Only one of "ontology" and "ontology_collection" can be given, otherwise 400 Bad Request
           - Replaces radar.tib.ontologies for this request
         - max_keywords (optional): maximum number of keywords to extract, e.g. 5
-          - Must be between 1 and radar.ollama.max-keywords (default 10); if missing or outside that range,
+          - Must be between 1 and radar.ollama.max-keywords (default 20); if missing or outside that range,
             radar.ollama.max-keywords applies (no error)
-          - Can only lower the number: the system prompt also limits the model to 10 keywords
+          - Can only lower the number: the system prompt also limits the model to 20 keywords, so both
+            values must be changed together
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
