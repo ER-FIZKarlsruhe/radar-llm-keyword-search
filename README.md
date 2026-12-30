@@ -27,10 +27,19 @@
           - Restricts the TIB search to the ontologies of these collections; same terminology rules as "ontology"
           - Only one of "ontology" and "ontology_collection" can be given, otherwise 400 Bad Request
           - Replaces radar.tib.ontologies for this request
+        - max_keywords (optional): maximum number of keywords to extract, e.g. 5
+          - Must be between 1 and radar.ollama.max-keywords (default 10); if missing or outside that range,
+            radar.ollama.max-keywords applies (no error)
+          - Can only lower the number: the system prompt also limits the model to 10 keywords
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
           --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor"}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor","max_keywords":5}'
         ```
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \

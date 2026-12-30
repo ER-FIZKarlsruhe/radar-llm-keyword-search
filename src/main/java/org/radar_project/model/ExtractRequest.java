@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +30,9 @@ import java.util.stream.Stream;
  *                           to, JSON property {@code ontology_collection}. Same formats and terminology rules as
  *                           {@code ontology}, but the names are case-sensitive and only trimmed. Must not be
  *                           combined with {@code ontology}.
+ * @param maxKeywords        optional maximum number of keywords to extract, JSON property {@code max_keywords}.
+ *                           Must be between 1 and {@code radar.ollama.max-keywords}; if missing or outside that
+ *                           range, {@code radar.ollama.max-keywords} applies.
  */
 public record ExtractRequest(@NotBlank @Size(max = 100_000) String text, Terminology terminology,
                              @NotBlank @Size(max = 200) String model,
@@ -38,7 +42,8 @@ public record ExtractRequest(@NotBlank @Size(max = 100_000) String text, Termino
                              @JsonProperty("ontology_collection")
                              @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
                              @Size(max = 50)
-                             List<@Size(max = 100) @Pattern(regexp = "[\\p{L}0-9 ._-]+") String> ontologyCollection) {
+                             List<@Size(max = 100) @Pattern(regexp = "[\\p{L}0-9 ._-]+") String> ontologyCollection,
+                             @JsonProperty("max_keywords") @Nullable Integer maxKeywords) {
 
     public ExtractRequest {
         ontology = ontology == null ? List.of()
@@ -49,12 +54,17 @@ public record ExtractRequest(@NotBlank @Size(max = 100_000) String text, Termino
         }
     }
 
+    public ExtractRequest(String text, Terminology terminology, String model, List<String> ontology,
+                          List<String> ontologyCollection) {
+        this(text, terminology, model, ontology, ontologyCollection, null);
+    }
+
     public ExtractRequest(String text, Terminology terminology, String model, List<String> ontology) {
-        this(text, terminology, model, ontology, null);
+        this(text, terminology, model, ontology, null, null);
     }
 
     public ExtractRequest(String text, Terminology terminology, String model) {
-        this(text, terminology, model, null, null);
+        this(text, terminology, model, null, null, null);
     }
 
     /** The non-blank, trimmed entries of the values, each of which may be a comma separated list. */

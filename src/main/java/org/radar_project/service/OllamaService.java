@@ -1,6 +1,7 @@
 package org.radar_project.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.jspecify.annotations.Nullable;
 import org.radar_project.config.OllamaProperties;
 import org.radar_project.model.ExtractionResult;
 import org.slf4j.Logger;
@@ -71,6 +72,16 @@ public class OllamaService {
      * @throws ExternalServiceException if Ollama fails or returns no valid keyword JSON
      */
     public ExtractionResult extract(String text, String model) {
+        return extract(text, model, null);
+    }
+
+    /**
+     * Like {@link #extract(String, String)}, but limited to {@code maxKeywords} entries if that is between 1
+     * and {@code radar.ollama.max-keywords}. Otherwise (null or out of range) the configured limit applies.
+     *
+     * @param maxKeywords the requested maximum number of keywords, may be null
+     */
+    public ExtractionResult extract(String text, String model, @Nullable Integer maxKeywords) {
         requireSelectable(model);
         String content = chat(truncate(text, model), model);
         ExtractionResult result;
@@ -81,9 +92,15 @@ public class OllamaService {
         }
         List<String> keywords = result.keywords().stream()
                 .filter(keyword -> keyword != null && !keyword.isBlank())
-                .limit(properties.maxKeywords())
+                .limit(effectiveMaxKeywords(maxKeywords))
                 .toList();
         return new ExtractionResult(result.language(), keywords);
+    }
+
+    /** The requested limit if it is between 1 and the configured limit, otherwise the configured limit. */
+    private int effectiveMaxKeywords(@Nullable Integer requested) {
+        int configured = properties.maxKeywords();
+        return requested != null && requested >= 1 && requested <= configured ? requested : configured;
     }
 
     /**

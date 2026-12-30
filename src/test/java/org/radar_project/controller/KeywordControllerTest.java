@@ -113,6 +113,32 @@ class KeywordControllerTest {
     }
 
     @Test
+    void extractPassesMaxKeywords() throws Exception {
+        when(keywordExtractionService.extract(any())).thenReturn(Map.of());
+
+        mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"max_keywords\": 5}"))
+                .andExpect(status().isOk());
+        verify(keywordExtractionService).extract(
+                new ExtractRequest("Ein Text", Terminology.NONE, "keyword-extractor", null, null, 5));
+    }
+
+    @Test
+    void extractAcceptsOutOfRangeMaxKeywords() throws Exception {
+        when(keywordExtractionService.extract(any())).thenReturn(Map.of());
+
+        // Out-of-range values are not rejected: OllamaService falls back to radar.ollama.max-keywords.
+        for (int maxKeywords : List.of(0, -1, 1000)) {
+            mockMvc.perform(post("/api/keywords/extract").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"model\": \"keyword-extractor\", \"text\": \"Ein Text\", \"max_keywords\": "
+                                    + maxKeywords + "}"))
+                    .andExpect(status().isOk());
+            verify(keywordExtractionService).extract(
+                    new ExtractRequest("Ein Text", Terminology.NONE, "keyword-extractor", null, null, maxKeywords));
+        }
+    }
+
+    @Test
     void extractAcceptsOntologyAsListSingleStringOrCommaSeparatedString() throws Exception {
         when(keywordExtractionService.extract(any())).thenReturn(Map.of());
         ExtractRequest expected = new ExtractRequest("Ein Text", Terminology.TIB, "keyword-extractor",

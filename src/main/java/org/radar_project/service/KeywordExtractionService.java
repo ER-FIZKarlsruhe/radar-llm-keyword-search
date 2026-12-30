@@ -63,7 +63,8 @@ public class KeywordExtractionService {
         }
         // Only a pure TIB lookup drops unmatched keywords; with 'both' they stay, as without ontologies.
         boolean dropUnmatched = ontologyFilter && request.terminology() == Terminology.TIB;
-        ExtractionResult extraction = ollamaService.extract(request.text(), request.model());
+        ExtractionResult extraction = ollamaService.extract(request.text(), request.model(),
+                request.maxKeywords());
         Set<NormdataSource> sources = request.terminology().sources();
         Map<String, @Nullable NormdataMatch> matches;
         if (sources.isEmpty()) {
