@@ -21,6 +21,11 @@ import java.util.List;
 public class TibService {
 
     private static final String FIELD_LIST = "iri,label,synonym,ontology_name,short_form,type";
+    /**
+     * Only the fields the matching compares the keyword with. Without it TIB also searches descriptions and
+     * other fields, so that terms whose label equals the keyword can rank below {@code radar.tib.max-results}.
+     */
+    private static final String QUERY_FIELDS = "label,synonym";
 
     private final RestClient restClient;
     private final TibProperties properties;
@@ -60,7 +65,8 @@ public class TibService {
                     builder.path("/search")
                             .queryParam("q", "{q}")
                             .queryParam("rows", properties.maxResults())
-                            .queryParam("fieldList", FIELD_LIST);
+                            .queryParam("fieldList", FIELD_LIST)
+                            .queryParam("queryFields", QUERY_FIELDS);
                     if (!effectiveOntologies.isEmpty()) {
                         builder.queryParam("ontology", String.join(",", effectiveOntologies));
                     }

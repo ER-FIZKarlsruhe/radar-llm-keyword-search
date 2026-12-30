@@ -108,7 +108,7 @@
 
 ### TibService
 - ```
-  https://api.terminology.tib.eu/api/search?q=Turmbau&rows=10&fieldList=iri,label,synonym,ontology_name,short_form,type
+  https://api.terminology.tib.eu/api/search?q=Turmbau&rows=10&fieldList=iri,label,synonym,ontology_name,short_form,type&queryFields=label,synonym
   ```
 
 ### GndService

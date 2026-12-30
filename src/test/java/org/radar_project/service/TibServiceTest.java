@@ -37,7 +37,8 @@ class TibServiceTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         TibService tibService = new TibService(builder.build(), properties(List.of()));
         server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://tib.test/api/search?q=Zeolith&rows=5")))
-                .andExpect(queryParamCount(3))
+                .andExpect(queryParamCount(4))
+                .andExpect(queryParam("queryFields", "label,synonym"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
 
         List<NormdataCandidate> candidates = tibService.search("Zeolith");
