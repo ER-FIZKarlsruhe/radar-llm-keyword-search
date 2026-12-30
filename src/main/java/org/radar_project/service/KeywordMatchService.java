@@ -4,6 +4,7 @@ import org.radar_project.config.MatchingProperties;
 import org.radar_project.model.NormdataCandidate;
 import org.radar_project.model.NormdataMatch;
 import org.radar_project.model.NormdataSource;
+import org.radar_project.model.TibFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -55,13 +56,25 @@ public class KeywordMatchService {
      */
     public Map<String, @Nullable NormdataMatch> bestMatches(List<String> keywords, Set<NormdataSource> sources,
                                                             NormdataSource preferredOnTie) {
+        return bestMatches(keywords, sources, preferredOnTie, TibFilter.NONE);
+    }
+
+    /**
+     * Like {@link #bestMatches(List, Set, NormdataSource)}, but restricts the TIB search to the ontologies or
+     * ontology collections of the filter.
+     *
+     * @param tibFilter restriction of the TIB search; if empty, {@code radar.tib.ontologies} applies
+     */
+    public Map<String, @Nullable NormdataMatch> bestMatches(List<String> keywords, Set<NormdataSource> sources,
+                                                            NormdataSource preferredOnTie,
+                                                            TibFilter tibFilter) {
         List<String> distinctKeywords = distinctByNormalizedForm(keywords);
         List<List<Future<List<NormdataMatch>>>> futures = new ArrayList<>();
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (String keyword : distinctKeywords) {
                 List<Future<List<NormdataMatch>>> keywordFutures = new ArrayList<>();
                 for (NormdataSource source : sources) {
-                    keywordFutures.add(executor.submit(() -> search(keyword, source)));
+                    keywordFutures.add(executor.submit(() -> search(keyword, source, tibFilter)));
                 }
                 futures.add(keywordFutures);
             }
@@ -89,7 +102,7 @@ public class KeywordMatchService {
         return List.copyOf(firstByNormalizedForm.values());
     }
 
-    private List<NormdataMatch> search(String term, NormdataSource source) {
+    private List<NormdataMatch> search(String term, NormdataSource source, TibFilter tibFilter) {
         try {
             searchSlots.acquire();
         } catch (InterruptedException e) {
@@ -99,7 +112,7 @@ public class KeywordMatchService {
         try {
             List<NormdataCandidate> candidates = switch (source) {
                 case GND -> gndService.search(term);
-                case TIB -> tibService.search(term);
+                case TIB -> tibFilter.isEmpty() ? tibService.search(term) : tibService.search(term, tibFilter);
             };
             return matchingService.match(term, candidates);
         } catch (RestClientException e) {

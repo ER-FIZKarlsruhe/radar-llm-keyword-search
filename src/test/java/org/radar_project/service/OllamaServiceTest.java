@@ -180,6 +180,40 @@ class OllamaServiceTest {
     }
 
     @Test
+    void limitsNumberOfKeywordsToRequestedMaximum() {
+        createService(3);
+        server.expect(requestTo("https://ollama.test/ollama/api/chat"))
+                .andRespond(chatResponse("""
+                        {"language": "de", "keywords": ["A", "B", "C", "D"]}"""));
+
+        assertThat(ollamaService.extract("Text", "keyword-extractor", 2).keywords()).containsExactly("A", "B");
+    }
+
+    @Test
+    void acceptsRequestedMaximumEqualToConfiguredMaximum() {
+        createService(3);
+        server.expect(requestTo("https://ollama.test/ollama/api/chat"))
+                .andRespond(chatResponse("""
+                        {"language": "de", "keywords": ["A", "B", "C", "D"]}"""));
+
+        assertThat(ollamaService.extract("Text", "keyword-extractor", 3).keywords()).containsExactly("A", "B", "C");
+    }
+
+    @Test
+    void usesConfiguredMaximumIfRequestedMaximumIsMissingOrOutOfRange() {
+        for (Integer requested : java.util.Arrays.asList(null, 0, -1, 4, Integer.MAX_VALUE)) {
+            createService(3);
+            server.expect(requestTo("https://ollama.test/ollama/api/chat"))
+                    .andRespond(chatResponse("""
+                            {"language": "de", "keywords": ["A", "B", "C", "D"]}"""));
+
+            assertThat(ollamaService.extract("Text", "keyword-extractor", requested).keywords())
+                    .as("max_keywords %s", requested)
+                    .containsExactly("A", "B", "C");
+        }
+    }
+
+    @Test
     void rejectsInvalidModelOutput() {
         server.expect(requestTo("https://ollama.test/ollama/api/chat"))
                 .andRespond(chatResponse("keine JSON-Antwort"));

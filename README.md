@@ -15,10 +15,42 @@
     - Request:
       - text, terminology(tib, gnd, both), model (see /src/main/resources/application.properties - radar.ollama.models)
         - Text-length max 10000 characters
+        - ontology (optional): TIB ontology ids, e.g. ["fair","edam","envo","efo"] (also "envo" or "fair,edam")
+          - Only with terminology "tib" (default if terminology is missing) or "both", otherwise 400 Bad Request
+          - "tib": only keywords with a match in one of these ontologies are returned (no null values)
+          - "both": GND is searched unrestricted, TIB only in these ontologies; per keyword the higher-scoring
+            match is returned, or null if there is none
+          - Overrides radar.tib.ontologies for this request
+        - ontology_collection (optional): TIB ontology collections, e.g. "NFDI4CHEM" (also ["NFDI4CHEM","NFDI4CAT"]
+          or "NFDI4CHEM,NFDI4CAT"); case-sensitive, see
+          https://api.terminology.tib.eu/api/ontologies/schemavalues?schema=collection
+          - Restricts the TIB search to the ontologies of these collections; same terminology rules as "ontology"
+          - Only one of "ontology" and "ontology_collection" can be given, otherwise 400 Bad Request
+          - Replaces radar.tib.ontologies for this request
+        - max_keywords (optional): maximum number of keywords to extract, e.g. 5
+          - Must be between 1 and radar.ollama.max-keywords (default 20); if missing or outside that range,
+            radar.ollama.max-keywords applies (no error)
+          - Can only lower the number: the system prompt also limits the model to 20 keywords, so both
+            values must be changed together
       - ```bash
         curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
           -H 'Content-Type: application/json' \
           --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor"}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Turmbau zu Babel","terminology":"both","model":"keyword-extractor","max_keywords":5}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Soil samples ...","terminology":"tib","model":"keyword-extractor","ontology":["fair","edam","envo","efo"]}'
+        ```
+      - ```bash
+        curl -X POST 'https://llm.radar-service.eu/keyword-extractor/api/keywords/extract' \
+          -H 'Content-Type: application/json' \
+          --data '{"text":"Zeolite catalysts ...","terminology":"tib","model":"keyword-extractor","ontology_collection":"NFDI4CHEM"}'
         ```
     - Response:
       - ```bash
@@ -31,9 +63,15 @@
         "source": "gnd",
         "keyword_scheme": "GND",
         "scheme_uri": "https://d-nb.info/gnd/",
-        "classification_code": "4143847-4"
+        "classification_code": "4143847-4",
+        "match_type": "exact"
         }, ...
         ```
+      - match_type: the rule by which the keyword matched the record (highest first, the best match wins)
+        - "exact": keyword equals the preferred label
+        - "alternativeLabel": keyword equals a synonym/variant name
+        - "normalized": keyword equals the preferred label ignoring case, hyphens, whitespace and qualifiers
+        - "normalizedAlternativeLabel": keyword equals a synonym/variant name after the same normalization
 
 ## Execution
 - Get Keywords from Ollama
@@ -70,7 +108,7 @@
 
 ### TibService
 - ```
-  https://api.terminology.tib.eu/api/search?q=Turmbau&rows=10&fieldList=iri,label,synonym,ontology_name,short_form,type
+  https://api.terminology.tib.eu/api/search?q=Turmbau&rows=10&fieldList=iri,label,synonym,ontology_name,short_form,type&queryFields=label,synonym
   ```
 
 ### GndService
