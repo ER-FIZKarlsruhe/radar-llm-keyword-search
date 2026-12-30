@@ -3,6 +3,7 @@ package org.radar_project.controller;
 import org.junit.jupiter.api.Test;
 import org.radar_project.model.ExtractRequest;
 import org.radar_project.model.KeywordIri;
+import org.radar_project.model.MatchType;
 import org.radar_project.model.NormdataSource;
 import org.radar_project.model.Terminology;
 import org.radar_project.service.ExternalServiceException;
@@ -56,7 +57,7 @@ class KeywordControllerTest {
     void extractReturnsKeywordMapInSnakeCaseIncludingNullValues() throws Exception {
         Map<String, KeywordIri> result = new LinkedHashMap<>();
         result.put("Zeolith", new KeywordIri("https://d-nb.info/gnd/4190779-6", "Zeolith", "Zeolith", null,
-                NormdataSource.GND, "GND", "https://d-nb.info/gnd/", "4190779-6"));
+                NormdataSource.GND, "GND", "https://d-nb.info/gnd/", "4190779-6", MatchType.ALTERNATIVE_LABEL));
         result.put("Katalyse", null);
         when(keywordExtractionService.extract(new ExtractRequest("Ein Text", Terminology.GND, "keyword-extractor"))).thenReturn(result);
 
@@ -67,7 +68,7 @@ class KeywordControllerTest {
                         {"Zeolith": {"iri": "https://d-nb.info/gnd/4190779-6", "label": "Zeolith",
                                      "best_term": "Zeolith", "ontology_name": null, "source": "gnd",
                                      "keyword_scheme": "GND", "scheme_uri": "https://d-nb.info/gnd/",
-                                     "classification_code": "4190779-6"},
+                                     "classification_code": "4190779-6", "match_type": "alternativeLabel"},
                          "Katalyse": null}""", true))
                 .andExpect(content().string(containsString("\"Katalyse\":null")));
     }

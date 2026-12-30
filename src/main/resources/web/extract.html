@@ -61,7 +61,7 @@
         <table>
             <thead>
             <tr><th>Keyword</th><th>Quelle</th><th>Label</th><th>Treffer über</th><th>Ontologie</th>
-                <th>Schema</th><th>Code</th></tr>
+                <th>Schema</th><th>Code</th><th>Treffer-Art</th></tr>
             </thead>
             <tbody id="keywords"></tbody>
         </table>
@@ -127,7 +127,7 @@
             cell(row, keyword);
             if (!match) {
                 const none = cell(row, terminology === "none" ? "" : "Kein Treffer.");
-                none.colSpan = 6;
+                none.colSpan = 7;
                 none.className = "none";
                 continue;
             }
@@ -145,6 +145,7 @@
             cell(row, match.ontology_name);
             cell(row, match.keyword_scheme);
             cell(row, match.classification_code);
+            cell(row, match.match_type);
         }
         document.getElementById("raw").textContent = JSON.stringify(body, null, 2);
     }

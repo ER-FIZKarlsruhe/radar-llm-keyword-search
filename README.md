@@ -62,9 +62,15 @@
         "source": "gnd",
         "keyword_scheme": "GND",
         "scheme_uri": "https://d-nb.info/gnd/",
-        "classification_code": "4143847-4"
+        "classification_code": "4143847-4",
+        "match_type": "exact"
         }, ...
         ```
+      - match_type: the rule by which the keyword matched the record (highest first, the best match wins)
+        - "exact": keyword equals the preferred label
+        - "alternativeLabel": keyword equals a synonym/variant name
+        - "normalized": keyword equals the preferred label ignoring case, hyphens, whitespace and qualifiers
+        - "normalizedAlternativeLabel": keyword equals a synonym/variant name after the same normalization
 
 ## Execution
 - Get Keywords from Ollama

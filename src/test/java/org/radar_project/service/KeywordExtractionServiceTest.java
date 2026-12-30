@@ -83,7 +83,8 @@ class KeywordExtractionServiceTest {
         assertThat(result.keySet()).containsExactly("Katalyse", "Zeolith");
         assertThat(result.get("Katalyse")).isNull();
         assertThat(result.get("Zeolith")).isEqualTo(new KeywordIri("https://d-nb.info/gnd/4190779-6", "Zeolith",
-                "Zeolithe", null, NormdataSource.GND, "GND", "https://d-nb.info/gnd/", "4190779-6"));
+                "Zeolithe", null, NormdataSource.GND, "GND", "https://d-nb.info/gnd/", "4190779-6",
+                MatchType.ALTERNATIVE_LABEL));
     }
 
     @Test
@@ -98,7 +99,7 @@ class KeywordExtractionServiceTest {
 
         assertThat(result.get("zeolite")).isEqualTo(new KeywordIri("http://purl.obolibrary.org/obo/CHEBI_48729",
                 "zeolite", "zeolite", "chebi", NormdataSource.TIB, "Other", "http://purl.obolibrary.org/obo/",
-                "CHEBI_48729"));
+                "CHEBI_48729", MatchType.EXACT));
     }
 
     @Test

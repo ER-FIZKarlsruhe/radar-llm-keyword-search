@@ -101,10 +101,10 @@ public class KeywordExtractionService {
         return switch (match.source()) {
             case GND -> new KeywordIri(match.uri(), match.label(), match.matchedLabel(), null, NormdataSource.GND,
                     KEYWORD_SCHEME_GND, GND_SCHEME_URI,
-                    match.id() != null ? match.id() : lastSegment(match.uri()));
+                    match.id() != null ? match.id() : lastSegment(match.uri()), match.matchType());
             case TIB -> new KeywordIri(match.uri(), match.label(), match.matchedLabel(), match.vocabulary(),
                     NormdataSource.TIB, KEYWORD_SCHEME_OTHER, schemeUri(match.uri()),
-                    match.id() != null ? match.id() : lastSegment(match.uri()));
+                    match.id() != null ? match.id() : lastSegment(match.uri()), match.matchType());
         };
     }
 
